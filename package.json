@@ -1,0 +1,21 @@
+{
+  "name": "mindforge",
+  "description": "MindForge - interactive memory training webapp (Kim's Game, Leitner flashcards, Blurt Pad)",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "esbuild test/logic.test.mjs --bundle --platform=node --format=cjs --outfile=node_modules/.cache/mf-test.cjs --log-level=warning && node node_modules/.cache/mf-test.cjs"
+  },
+  "dependencies": {
+    "diff-match-patch": "^1.0.5"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^6.3.5"
+  }
+}
