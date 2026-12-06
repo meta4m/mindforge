@@ -1,16 +1,16 @@
-/* MindForge — dark theme, no framework */
+/* MindForge — light theme, no framework */
 
 :root {
-  --bg: #0d1117;
-  --panel: #161b22;
-  --panel-2: #1c2333;
-  --border: #2d3646;
-  --text: #e6edf3;
-  --dim: #8b949e;
-  --accent: #4f8cff;
-  --good: #3fb950;
-  --warn: #d29922;
-  --bad: #f85149;
+  --bg: #f5f7fb;
+  --panel: #ffffff;
+  --panel-2: #edf1f7;
+  --border: #d7deea;
+  --text: #1d2530;
+  --dim: #5d6879;
+  --accent: #2f6fed;
+  --good: #23945a;
+  --warn: #b45309;
+  --bad: #d92f25;
   --radius: 10px;
 }
 
@@ -101,7 +101,7 @@ h3 { margin: 0 0 8px; font-size: 16px; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { filter: brightness(1.1); }
-.btn.good { background: var(--good); border-color: var(--good); color: #04120a; font-weight: 600; }
+.btn.good { background: var(--good); border-color: var(--good); color: #fff; font-weight: 600; }
 .btn.bad { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 600; }
 .btn.tiny { padding: 2px 8px; font-size: 12px; border-radius: 6px; }
 
@@ -415,14 +415,14 @@ button.chip { cursor: pointer; }
   overflow: auto;
 }
 .diff-del {
-  background: color-mix(in srgb, var(--bad) 22%, transparent);
-  color: #ffb3ae;
+  background: color-mix(in srgb, var(--bad) 13%, transparent);
+  color: #8f1d15;
   text-decoration: line-through;
   border-radius: 2px;
 }
 .diff-ins {
-  background: color-mix(in srgb, var(--good) 22%, transparent);
-  color: #9fe8ac;
+  background: color-mix(in srgb, var(--good) 15%, transparent);
+  color: #14603a;
   border-radius: 2px;
 }
 
@@ -480,3 +480,26 @@ button.chip { cursor: pointer; }
 .settings-card.danger { border-color: color-mix(in srgb, var(--bad) 45%, var(--border)); }
 
 .empty-note { color: var(--dim); padding: 24px 0; }
+
+/* ---------- Guides (how-to panels) ---------- */
+.guide {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-top: 14px;
+  padding: 0 14px;
+}
+.guide summary {
+  cursor: pointer;
+  padding: 11px 0;
+  font-weight: 600;
+}
+.guide-body {
+  padding: 0 0 12px;
+  color: var(--dim);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.guide-body p { margin: 6px 0; }
+.guide-body strong { color: var(--text); }
+.dash-guide { margin-bottom: 4px; }

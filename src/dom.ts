@@ -17,7 +17,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   if (attrs) {
     for (const [k, v] of Object.entries(attrs)) {
       if (typeof v === "function") {
-        node.addEventListener(k, v);
+        // "onClick" -> "click", "onKeydown" -> "keydown", …
+        const evt = k.startsWith("on") ? k.slice(2).toLowerCase() : k;
+        node.addEventListener(evt, v);
       } else if (k === "value" && v !== "" && v !== false) {
         (node as HTMLInputElement).value = String(v);
       } else if (typeof v === "boolean") {
