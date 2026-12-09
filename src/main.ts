@@ -228,6 +228,7 @@ function main() {
       }, t.icon, t.label)));
 
   const shell = h("div", { class: "app-shell" },
+    h("a", { class: "skip-link", href: "#main-content" }, "Skip to content"),
     h("aside", { class: "side-rail", "aria-label": "Practice navigation" },
       h("a", {
         class: "brand",
@@ -247,7 +248,6 @@ function main() {
         h("span", { class: "rail-note-mark", "aria-hidden": "true" }),
         h("p", {}, "Small sessions make strong memories."))),
     h("div", { class: "workspace" },
-      h("a", { class: "skip-link", href: "#main-content" }, "Skip to content"),
       h("header", { class: "topbar" },
         h("a", {
           class: "mobile-brand",
@@ -262,7 +262,7 @@ function main() {
         h("div", { class: "topbar-tools" },
           h("span", { class: "topbar-note" }, "A practice for attention and recall"),
           themeBtn)),
-      h("main", { class: "main-content", id: "main-content" },
+      h("main", { class: "main-content", id: "main-content", tabindex: "-1" },
         ...Object.values(views)),
       h("footer", { class: "app-footer" },
         h("span", {}, "A little practice, remembered."),

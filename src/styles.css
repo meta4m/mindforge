@@ -92,7 +92,7 @@ button { color: inherit; }
 ::selection { color: var(--ink); background: var(--accent); }
 
 /* Shared application frame */
-.app-shell { min-height: 100vh; }
+.app-shell { position: relative; min-height: 100vh; }
 .side-rail {
   position: fixed;
   inset: 0 auto 0 0;
@@ -198,8 +198,24 @@ button { color: inherit; }
 .theme-toggle:hover { border-color: var(--heading); }
 .theme-toggle svg { width: 17px; height: 17px; }
 .main-content { position: relative; width: min(1120px, 100%); margin: 0 auto; padding: 40px clamp(24px, 5vw, 72px) 72px; }
-.skip-link { position: absolute; z-index: 30; top: 8px; left: 16px; padding: 9px 13px; border-radius: 7px; background: var(--accent); color: var(--ink); transform: translateY(-160%); }
-.skip-link:focus { transform: translateY(0); }
+.skip-link {
+  position: absolute;
+  z-index: 30;
+  top: 8px;
+  left: 16px;
+  padding: 9px 13px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  clip-path: inset(50%);
+}
+.skip-link:focus {
+  opacity: 1;
+  pointer-events: auto;
+  clip-path: none;
+}
 .app-footer { display: flex; justify-content: space-between; gap: 16px; padding: 18px clamp(24px, 5vw, 72px) 26px; border-top: 1px solid var(--line); color: var(--dim); font-size: 12px; }
 
 /* View switching and typography */
