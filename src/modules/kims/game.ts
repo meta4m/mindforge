@@ -86,22 +86,32 @@ export function gradeText(
   distractors: readonly KimItem[],
   entries: readonly string[],
 ): KimGrade {
-  const allNames = [...shown, ...distractors].map((o) => o.name);
   const shownIds = new Set(shown.map((o) => o.id));
   const claimed = new Set<string>();
   const hits = new Set<string>();
   const falsePositives: string[] = [];
   for (const raw of entries) {
-    const match = fuzzyMatch(raw, allNames, 0.55);
-    if (match && !claimed.has(match)) {
-      claimed.add(match);
-      if (shownIds.has(match)) hits.add(match);
-      else falsePositives.push(match);
-    } else if (!match) {
-      falsePositives.push(raw.trim() || "?");
+    const normalized = raw.trim();
+    // Resolve exact names first, preferring shown records over distractors.
+    const available = [...shown, ...distractors].filter((item) => !claimed.has(item.id));
+    const exact = available.find((item) => item.name.toLowerCase() === normalized.toLowerCase());
+    const matchedName = exact
+      ? exact.name
+      : fuzzyMatch(normalized, [...new Set(available.map((item) => item.name))], 0.55);
+    // Fuzzy matching resolves a unique display name; duplicate records with
+    // that name are then claimed one at a time by their distinct IDs.
+    const matchedItem = exact ?? (matchedName
+      ? available.find((item) => item.name === matchedName)
+      : undefined);
+    if (matchedItem) {
+      claimed.add(matchedItem.id);
+      if (shownIds.has(matchedItem.id)) hits.add(matchedItem.id);
+      else falsePositives.push(matchedItem.name);
+    } else {
+      falsePositives.push(normalized || "?");
     }
   }
-  const missed = shown.filter((o) => !hits.has(o.name)).map((o) => o.name);
+  const missed = shown.filter((o) => !hits.has(o.id)).map((o) => o.name);
   const accuracy = shown.length
     ? Math.round((hits.size / shown.length) * 100)
     : 0;

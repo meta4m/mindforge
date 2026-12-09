@@ -27,3 +27,9 @@ jobs:
 
       - name: Production build (remote only)
         run: npm run build
+
+      - name: Upload production build
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindforge-dist
+          path: dist

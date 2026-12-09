@@ -1,6 +1,10 @@
 import { h } from "../../dom";
 import type { LeitnerCard, LeitnerDeck } from "../../types";
 import { uid, store } from "../../storage/store";
+import { researchBlock } from "../../guide";
+import { parseCardLines } from "../../lib/csv";
+import { isTypingTarget } from "../../keys";
+import { feedbackTone } from "../../sound";
 import {
   BOXES,
   boxCounts,
@@ -23,9 +27,20 @@ export function mountLeitner(
   let sessionDone = 0;
   let sessionCorrect = 0;
   let flipped = false;
+  let importMessage = "";
 
   const listEl = h("div", { class: "leitner-list" });
   const mainEl = h("div", { class: "leitner-main" });
+
+  // Deep link from the dashboard review queue.
+  document.addEventListener("mf:open", (e) => {
+    const detail = (e as CustomEvent).detail as { tab?: string; refId?: string };
+    if (detail.tab !== "leitner" || !detail.refId) return;
+    selectedDeckId = detail.refId;
+    sessionQueue = [];
+    renderList();
+    renderMain();
+  });
   root.append(
     h("h2", {}, "Leitner Flashcards"),
     h("p", { class: "muted" },
@@ -43,7 +58,14 @@ export function mountLeitner(
           h("strong", {}, "Your decks — "),
           "four decks are prebuilt on first launch. Add your own decks and cards any time; only due cards are pulled into a review session."),
         h("p", { class: "muted tiny" },
-          "Goal: push every card to Box 5 — then you only need to see it monthly. Honest grading beats optimistic grading; the system recovers from misses."))),
+          "Goal: push every card to Box 5 — then you only need to see it monthly. Honest grading beats optimistic grading; the system recovers from misses."),
+        researchBlock(
+          "You forget quickly at first and then more slowly. Reviewing something just before you would have forgotten it works better than repeating it many times in one sitting. The boxes space reviews further apart as a card sticks, and bring it back sooner when it doesn't.",
+          [
+            { label: "Cepeda et al. (2006), Psychological Bulletin: Distributed practice in verbal recall tasks", url: "https://doi.org/10.1037/0033-2909.132.3.354" },
+            { label: "Wikipedia: Leitner system", url: "https://en.wikipedia.org/wiki/Leitner_system" },
+            { label: "Wikipedia: Forgetting curve", url: "https://en.wikipedia.org/wiki/Forgetting_curve" },
+          ]))),
     h("div", { class: "leitner-layout" }, listEl, mainEl),
   );
 
@@ -101,6 +123,8 @@ export function mountLeitner(
                   e.stopPropagation();
                   if (!confirm(`Delete deck “${d.name}” and its cards?`)) return;
                   store.deleteDeck(d.id);
+                  sessionQueue = [];
+                  sessionIndex = 0;
                   onCardsChanged();
                   renderList();
                   renderMain();
@@ -121,6 +145,9 @@ export function mountLeitner(
       return;
     }
     const cards = store.cards().filter((c) => c.deckId === deck.id);
+    const availableIds = new Set(cards.map((c) => c.id));
+    sessionQueue = sessionQueue.filter((c) => availableIds.has(c.id));
+    sessionIndex = Math.min(sessionIndex, sessionQueue.length);
     const now = Date.now();
     const dueIds = new Set(dueCards(cards, now).map((c) => c.id));
     const active = sessionQueue.length > 0 && !sessionDone0();
@@ -145,7 +172,7 @@ export function mountLeitner(
       class: "btn primary",
       disabled: dueCount === 0,
       onClick: startSession,
-    }, dueCount ? `Review ${dueCount} due card${dueCount === 1 ? "" : "s"}` : "All caught up 🎉");
+    }, dueCount ? `Review ${dueCount} due card${dueCount === 1 ? "" : "s"}` : "All caught up");
 
     const promptInput = h("input", { class: "input", placeholder: "Prompt / question…" });
     const answerInput = h("input", { class: "input", placeholder: "Answer…" });
@@ -170,6 +197,39 @@ export function mountLeitner(
       },
     }, "Add card");
 
+    const importArea = h("textarea", {
+      class: "textarea",
+      rows: 3,
+      placeholder: "One card per line: prompt, answer — pasted TSV from Anki works too",
+    });
+    const importStatus = h("span", { class: "muted tiny" }, importMessage);
+    const importBtn = h("button", {
+      class: "btn",
+      onClick: () => {
+        const rows = parseCardLines(importArea.value);
+        if (rows.length === 0) {
+          importMessage = "No valid rows found.";
+          importStatus.textContent = importMessage;
+          return;
+        }
+        for (const row of rows) {
+          store.addCard({
+            id: uid(),
+            deckId: deck.id,
+            prompt: row.prompt,
+            answer: row.answer,
+            box: 1,
+            nextReview: Date.now(),
+            lapses: 0,
+          });
+        }
+        importMessage = `Imported ${rows.length} card${rows.length === 1 ? "" : "s"}.`;
+        onCardsChanged();
+        renderList();
+        renderMain();
+      },
+    }, "Import");
+
     const cardRows = h("div", { class: "card-list" },
       ...cards.map((c) =>
         h("div", {
@@ -182,6 +242,8 @@ export function mountLeitner(
             title: "Delete card",
             onClick: () => {
               store.deleteCard(c.id);
+              sessionQueue = sessionQueue.filter((queued) => queued.id !== c.id);
+              if (sessionIndex > sessionQueue.length) sessionIndex = sessionQueue.length;
               onCardsChanged();
               renderList();
               renderMain();
@@ -194,6 +256,9 @@ export function mountLeitner(
       startBtn,
       h("div", { class: "field-label" }, "Add card"),
       h("div", { class: "add-card" }, promptInput, answerInput, addCardBtn),
+      h("div", { class: "field-label" }, "Import cards"),
+      importArea,
+      h("div", { class: "btn-row" }, importBtn, importStatus),
       h("div", { class: "field-label" }, `All cards (${cards.length})`),
       cardRows,
     );
@@ -215,9 +280,27 @@ export function mountLeitner(
   }
 
   // ---------- Review session ----------
+  function gradeCurrent(correct: boolean): void {
+    const card = sessionQueue[sessionIndex];
+    if (!card) return;
+    feedbackTone(correct ? "good" : "bad");
+    store.updateCard(gradeCard(card, correct, Date.now()));
+    if (correct) sessionCorrect++;
+    sessionDone++;
+    sessionIndex++;
+    flipped = false;
+    onCardsChanged();
+    if (sessionIndex >= sessionQueue.length) endSession();
+    else renderMain();
+  }
+
+  /** Set while the current card is face-down, so keys can flip it. */
+  let flipAction: (() => void) | null = null;
+
   function renderReview(deck: LeitnerDeck, _allCards: LeitnerCard[]) {
     const card = sessionQueue[sessionIndex];
     const total = sessionQueue.length;
+    flipAction = null;
 
     const cardEl = h("div", { class: "flip" },
       h("div", { class: "flip-inner" },
@@ -235,38 +318,26 @@ export function mountLeitner(
         h("button", {
           class: "btn good",
           onClick: () => gradeCurrent(true),
-        }, "✓ Got it"),
+        }, "✓ Got it (J)"),
         h("button", {
           class: "btn bad",
           onClick: () => gradeCurrent(false),
-        }, "✗ Missed"),
+        }, "✗ Missed (K)"),
       );
     }
 
     if (!flipped) {
+      const flip = () => {
+        flipped = true;
+        flipAction = null;
+        cardEl.classList.add("flipped");
+        showGradeButtons();
+      };
+      flipAction = flip;
       actions.append(
-        h("button", {
-          class: "btn primary",
-          onClick: () => {
-            flipped = true;
-            cardEl.classList.add("flipped");
-            showGradeButtons();
-          },
-        }, "Show answer"));
+        h("button", { class: "btn primary", onClick: flip }, "Show answer"));
     } else {
       showGradeButtons();
-    }
-
-    function gradeCurrent(correct: boolean) {
-      const graded = gradeCard(card, correct, Date.now());
-      store.updateCard(graded);
-      if (correct) sessionCorrect++;
-      sessionDone++;
-      sessionIndex++;
-      flipped = false;
-      onCardsChanged();
-      if (sessionIndex >= total) endSession();
-      else renderReview(deck, []);
     }
 
     mainEl.replaceChildren(
@@ -278,6 +349,8 @@ export function mountLeitner(
           `${sessionCorrect} correct of ${sessionDone} this session`)),
       cardEl,
       actions,
+      h("p", { class: "muted tiny" },
+        "Keys: Space to flip · J = got it · K = missed"),
     );
   }
 
@@ -305,6 +378,22 @@ export function mountLeitner(
           }, "Back to deck"))),
     );
   }
+
+  // Review shortcuts: Space flips, J/K grade once the answer is visible.
+  document.addEventListener("keydown", (e) => {
+    if (!root.classList.contains("active")) return;
+    if (isTypingTarget(e.target)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (sessionQueue.length === 0 || sessionIndex >= sessionQueue.length) return;
+    if (e.key === " " || e.key === "Enter") {
+      if (!flipAction) return;
+      e.preventDefault();
+      flipAction();
+    } else if (flipped && ["j", "J", "k", "K"].includes(e.key)) {
+      e.preventDefault();
+      gradeCurrent(e.key.toLowerCase() === "j");
+    }
+  });
 
   renderList();
   renderMain();

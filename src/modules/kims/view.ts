@@ -12,6 +12,8 @@ import { KIM_CATEGORIES, KIM_OBJECTS, type KimCategory } from "../../data/object
 import type { KimMode, KimSession, KimTier } from "../../types";
 import { uid } from "../../storage/store";
 import { fuzzyMatch } from "../../lib/fuzzy";
+import { researchBlock } from "../../guide";
+import { feedbackTone } from "../../sound";
 
 const TIERS: Array<{ id: KimTier; label: string }> = [
   { id: "novice", label: "Novice" },
@@ -45,6 +47,16 @@ export function mountKims(
   const controls = h("div", { class: "kims-controls" });
   const timerEl = h("div", { class: "kims-timer" });
   const phaseEl = h("div", { class: "kims-phase" });
+
+  // Deep link from the dashboard review queue.
+  document.addEventListener("mf:open", (e) => {
+    const detail = (e as CustomEvent).detail as { tab?: string; refId?: string };
+    if (detail.tab !== "kims" || !detail.refId) return;
+    if (detail.refId === "novice" || detail.refId === "intermediate" || detail.refId === "expert") {
+      tier = detail.refId;
+      renderSetup();
+    }
+  });
   root.append(
     h("h2", {}, "Kim's Game"),
     h("p", { class: "muted" }, "Memorize the tray, then recall as many objects as you can."),
@@ -61,15 +73,22 @@ export function mountKims(
           h("strong", {}, "3 · Recall — "),
           "60 s to name everything you remember. You're scored on hits, misses, and false positives (naming something that wasn't there), plus your first-hit reaction time."),
         h("p", { class: "muted tiny" },
-          "Goal: raise your accuracy round over round. Every finished round is saved so the dashboard can track your best."))),
+          "Goal: raise your accuracy round over round. Every finished round is saved so the dashboard can track your best."),
+        researchBlock(
+          "Your eyes take in far more than your memory holds on to. In lab tests people usually remember only about four simple objects from a glance, and they can miss large changes happening right in front of them. This game trains you to look deliberately and to keep what you saw.",
+          [
+            { label: "Luck & Vogel (1997), Nature: The capacity of visual working memory", url: "https://doi.org/10.1038/36846" },
+            { label: "Simons & Chabris (1999), Perception: Gorillas in our midst", url: "https://doi.org/10.1068/p281059" },
+            { label: "Wikipedia: Kim's Game", url: "https://en.wikipedia.org/wiki/Kim%27s_Game" },
+          ]))),
     controls,
     timerEl,
     phaseEl,
   );
 
-  function recordFirstHit(itemName: string) {
+  function recordFirstHit(itemId: string) {
     if (firstHitMs !== null || !round) return;
-    if (round.shown.some((o) => o.name === itemName)) {
+    if (round.shown.some((o) => o.id === itemId)) {
       firstHitMs = Math.round(performance.now() - recallStart);
     }
   }
@@ -86,16 +105,19 @@ export function mountKims(
     clearTimer();
     totalDur = seconds;
     timeLeft = seconds;
+    // Deadline-based so throttled background tabs cannot stretch the round.
+    const deadline = performance.now() + seconds * 1000;
     renderTimer();
     timerId = setInterval(() => {
-      timeLeft--;
-      if (timeLeft <= 0) {
+      const remaining = deadline - performance.now();
+      timeLeft = Math.max(0, Math.ceil(remaining / 1000));
+      if (remaining <= 0) {
         clearTimer();
         onEnd();
         return;
       }
       renderTimer();
-    }, 1000);
+    }, 250);
   }
 
   function renderTimer() {
@@ -199,21 +221,27 @@ export function mountKims(
     return KIM_OBJECTS.find((o) => o.id === id)?.glyph ?? "?";
   }
 
+  function itemName(id: string): string {
+    return KIM_OBJECTS.find((o) => o.id === id)?.name ?? "Unknown object";
+  }
+
   function buildTrayRecall(): HTMLElement {
-    const shownCount = round?.shown.length ?? 0;
-    const emptyGrid = h("div", { class: "kims-grid empty" },
-      ...Array.from({ length: shownCount }, () =>
-        h("div", { class: "kims-cell empty-cell" }, "·")));
-    const tiles = h("div", { class: "kims-grid tray" },
+    const tiles = h("div", { class: "kims-grid tray", role: "group", "aria-label": "Object tray" },
       ...trayOrder.map((id) =>
         h("button", {
           class: "kims-cell tray-tile",
+          type: "button",
+          "aria-label": itemName(id),
+          "aria-pressed": picked.has(id) ? "true" : "false",
           onClick: () => toggleTile(id),
         },
-          h("div", { class: "kims-glyph" }, itemById(id)))));
+          h("div", { class: "kims-glyph", "aria-hidden": "true" }, itemById(id)))));
     return h("div", {},
       h("div", { class: "phase-title" }, "Recall — click the objects you saw"),
-      emptyGrid,
+      h("div", { class: "recall-meta" },
+        h("span", { class: "recall-count", "aria-live": "polite" }, "0 picked"),
+        h("span", { class: "muted tiny" },
+          "Click a tile to pick or unpick it, then finish when you're done.")),
       h("div", { class: "tray-label" }, "Tray"),
       tiles,
       h("div", { class: "btn-row" },
@@ -230,8 +258,14 @@ export function mountKims(
     const tiles = phaseEl.querySelectorAll<HTMLElement>(".tray-tile");
     trayOrder.forEach((tid, i) => {
       const el = tiles[i];
-      if (el) el.classList.toggle("picked", picked.has(tid));
+      if (!el) return;
+      el.classList.toggle("picked", picked.has(tid));
+      el.setAttribute("aria-pressed", picked.has(tid) ? "true" : "false");
     });
+    const counter = phaseEl.querySelector(".recall-count");
+    if (counter) {
+      counter.textContent = `${picked.size} picked`;
+    }
   }
 
   function buildTextRecall(): HTMLElement {
@@ -260,7 +294,8 @@ export function mountKims(
     const match = fuzzyMatch(raw, all.map((o) => o.name), 0.55);
     const finalName = match ?? raw;
     textEntries.push(finalName);
-    recordFirstHit(finalName);
+    const matchedItem = match ? all.find((o) => o.name === match) : undefined;
+    if (matchedItem) recordFirstHit(matchedItem.id);
     textInput.value = "";
     const chips = phaseEl.querySelector(".chip-list");
     if (chips) chips.append(h("span", { class: "chip" }, finalName));
@@ -274,6 +309,7 @@ export function mountKims(
     const grade = mode === "tray"
       ? gradeSelection(round.shown, round.distractors, picked)
       : gradeText(round.shown, round.distractors, textEntries);
+    feedbackTone(grade.accuracy >= 80 ? "good" : "bad");
 
     const session: KimSession = {
       id: uid(),

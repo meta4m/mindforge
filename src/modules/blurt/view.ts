@@ -5,27 +5,42 @@ import { FACT_SHEETS } from "../../data/factsheets";
 import { compareBlurt, wordCount } from "./flow";
 import { diffTexts, sideBySide, type DiffCell } from "../../lib/diff";
 import { llmConfigured, llmGapAnalysis } from "../../lib/llm";
+import { researchBlock } from "../../guide";
+import { feedbackTone } from "../../sound";
 
 /**
  * Mounts the Blurt Pad module.
  * `onFinish` signals the dashboard that a blurt record was saved.
  * Returns a cleanup function.
  */
-export function mountBlurt(root: HTMLElement, onFinish: () => void): () => void {
+export function mountBlurt(
+  root: HTMLElement,
+  onFinish: (r: BlurtRecord) => void,
+): () => void {
   let readSeconds = 60;
   let blurtSeconds = 120;
   let sheetId = FACT_SHEETS[0].id;
+  let activeSheetId = "";
   let customText = "";
   let sourceText = "";
   let sourceTitle = "";
   let timerId: ReturnType<typeof setInterval> | null = null;
   let blurtEl: HTMLTextAreaElement | null = null;
   let llmBusy = false;
+  let finished = false;
   let timerLeft = 0;
   let timerTotal = 1;
 
   const timerWrap = h("div", { class: "blurt-timer" });
   const phaseEl = h("div", { class: "blurt-phase" });
+
+  // Deep link from the dashboard review queue.
+  document.addEventListener("mf:open", (e) => {
+    const detail = (e as CustomEvent).detail as { tab?: string; refId?: string };
+    if (detail.tab !== "blurt" || !detail.refId) return;
+    sheetId = detail.refId;
+    renderSetup();
+  });
   root.append(
     h("h2", {}, "Blurt Pad"),
     h("p", { class: "muted" },
@@ -43,25 +58,35 @@ export function mountBlurt(root: HTMLElement, onFinish: () => void): () => void 
           h("strong", {}, "3 · Compare — "),
           "you get a keyword-coverage percentage and a side-by-side diff: green is what you captured, red is what you missed, with missed-concept chips listed below."),
         h("p", { class: "muted tiny" },
-          "Goal: blurting is active recall — the strongest known memory trainer. Blurt the same source repeatedly and watch coverage climb. Optional: set an LLM key in Settings for semantic gap analysis instead of pure keyword matching."))),
+          "Goal: blurting is active recall — the strongest known memory trainer. Blurt the same source repeatedly and watch coverage climb. Optional: set an LLM key in Settings for semantic gap analysis instead of pure keyword matching."),
+        researchBlock(
+          "Trying to remember something does more for your memory than rereading it. In experiments, students who tested themselves remembered more a week later than students who studied just as long without a test. Blurting is that test, without the pressure.",
+          [
+            { label: "Roediger & Karpicke (2006), Psychological Science: Test-enhanced learning", url: "https://doi.org/10.1111/j.1467-9280.2006.01693.x" },
+            { label: "Karpicke & Blunt (2011), Science: Retrieval practice beats concept mapping", url: "https://doi.org/10.1126/science.1199327" },
+            { label: "Dunlosky et al. (2013): Improving students' learning with effective techniques", url: "https://doi.org/10.1177/1529100612453266" },
+          ]))),
     timerWrap,
     phaseEl,
   );
 
   function runTimer(seconds: number, onTick: () => void, onEnd: () => void) {
     stopTimer();
-    timerLeft = seconds;
     timerTotal = seconds;
+    timerLeft = seconds;
+    // Deadline-based so throttled background tabs cannot stretch the timer.
+    const deadline = performance.now() + seconds * 1000;
     onTick();
     timerId = setInterval(() => {
-      timerLeft--;
-      if (timerLeft <= 0) {
+      const remaining = deadline - performance.now();
+      timerLeft = Math.max(0, Math.ceil(remaining / 1000));
+      if (remaining <= 0) {
         stopTimer();
         onEnd();
         return;
       }
       onTick();
-    }, 1000);
+    }, 250);
   }
 
   function stopTimer() {
@@ -140,10 +165,12 @@ export function mountBlurt(root: HTMLElement, onFinish: () => void): () => void 
             if (customSource) {
               sourceText = customText.trim();
               sourceTitle = "Custom text";
+              activeSheetId = "";
             } else {
               const s = FACT_SHEETS.find((x) => x.id === sheetId) ?? FACT_SHEETS[0];
               sourceText = s.text;
               sourceTitle = s.title;
+              activeSheetId = s.id;
             }
             startRead();
           },
@@ -154,6 +181,7 @@ export function mountBlurt(root: HTMLElement, onFinish: () => void): () => void 
 
   // ---------- Read ----------
   function startRead() {
+    finished = false;
     stopTimer();
     phaseEl.replaceChildren(
       h("div", { class: "phase-title" }, `Reading — ${sourceTitle}`),
@@ -168,6 +196,7 @@ export function mountBlurt(root: HTMLElement, onFinish: () => void): () => void 
 
   // ---------- Blurt ----------
   function startBlurt() {
+    finished = false;
     stopTimer();
     blurtEl = h("textarea", {
       class: "textarea blurt-textarea",
@@ -184,20 +213,24 @@ export function mountBlurt(root: HTMLElement, onFinish: () => void): () => void 
 
   // ---------- Results ----------
   function finish() {
+    if (finished) return;
+    finished = true;
     stopTimer();
     const blurtText = blurtEl?.value ?? "";
     const cmp = compareBlurt(sourceText, blurtText);
+    feedbackTone(cmp.coverage >= 70 ? "good" : "bad");
     const record: BlurtRecord = {
       id: uid(),
       dateISO: new Date().toISOString(),
       title: sourceTitle,
+      sheetId: activeSheetId || undefined,
       coverage: cmp.coverage,
       sourceWords: wordCount(sourceText),
       blurtWords: wordCount(blurtText),
       omittedKeywords: cmp.omitted.slice(0, 15),
     };
     store.addBlurtRecord(record);
-    onFinish();
+    onFinish(record);
     renderResults(cmp, blurtText);
   }
 

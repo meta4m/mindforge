@@ -28,7 +28,9 @@ export function similarity(a: string, b: string): number {
 }
 
 /** Best fuzzy match of query against candidates, or null below threshold.
- *  Ties go to the earlier candidate (deterministic). */
+ *  An exact (case-insensitive) match always wins. Approximate matches need a
+ *  unique, clearly leading candidate: ties and near-ties are rejected so a
+ *  vague entry can never be silently credited to an arbitrary item. */
 export function fuzzyMatch(
   query: string,
   candidates: string[],
@@ -36,16 +38,38 @@ export function fuzzyMatch(
 ): string | null {
   const q = query.trim();
   if (!q) return null;
+  const normalizedQuery = q.toLowerCase();
   let best: string | null = null;
   let bestScore = 0;
+  let secondScore = 0;
+  let bestCount = 0;
+  const uniqueCandidates = new Set<string>();
   for (const c of candidates) {
-    const s = similarity(q, c);
-    if (s > bestScore) {
-      bestScore = s;
+    const candidate = c.trim();
+    if (!candidate || uniqueCandidates.has(candidate.toLowerCase())) continue;
+    uniqueCandidates.add(candidate.toLowerCase());
+    if (candidate.toLowerCase() === normalizedQuery) return candidate;
+    const score = similarity(q, candidate);
+    if (best === null) {
+      bestScore = score;
       best = c;
+      bestCount = 1;
+    } else if (score > bestScore) {
+      secondScore = bestScore;
+      bestScore = score;
+      best = c;
+      bestCount = 1;
+    } else if (score === bestScore) {
+      bestCount++;
+    } else if (score > secondScore) {
+      secondScore = score;
     }
   }
-  return bestScore >= threshold ? best : null;
+  if (bestScore < threshold) return null;
+  if (bestCount > 1) return null; // tied best candidates: ambiguous
+  // A close runner-up means we cannot tell which item was meant.
+  if (secondScore > 0 && bestScore - secondScore < 0.08) return null;
+  return best;
 }
 
 /** Up to n candidates ranked by similarity (exact matches first). */

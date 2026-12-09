@@ -33,14 +33,14 @@ export interface BlurtComparison {
 
 /**
  * Coverage = share of the source's key concepts present in the blurt.
- * A keyword counts as captured if it appears (as a substring, case
- * insensitive) in the blurt — good enough for single-word concepts.
+ * A keyword counts as captured if it appears as a complete token, ignoring
+ * case and surrounding punctuation.
  */
 export function compareBlurt(source: string, blurt: string): BlurtComparison {
   const keywords = extractKeywords(source);
-  const lower = blurt.toLowerCase();
-  const captured = keywords.filter((k) => lower.includes(k));
-  const omitted = keywords.filter((k) => !lower.includes(k));
+  const blurtTokens = new Set(blurt.toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g) ?? []);
+  const captured = keywords.filter((k) => blurtTokens.has(k));
+  const omitted = keywords.filter((k) => !blurtTokens.has(k));
   const coverage = keywords.length
     ? Math.round((captured.length / keywords.length) * 100)
     : 0;
