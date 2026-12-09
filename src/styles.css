@@ -511,7 +511,18 @@ button.chip { cursor: pointer; }
 .practice-heading h2 { margin: 0; font: 500 30px/1.1 var(--font-display); }
 .practice-heading p { margin: 0; color: var(--dim); font-size: 13px; }
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1px; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); background: var(--line); }
-.dash-card { min-width: 0; padding: 20px; background: var(--canvas); transition: background-color .16s ease; }
+.dash-card { position: relative; min-width: 0; padding: 20px; background: var(--canvas); cursor: pointer; transition: background-color .16s ease; }
+.card-link { color: inherit; text-decoration: none; }
+.card-link::after { position: absolute; inset: 0; content: ""; }
+.card-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.card-arrow {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 18px;
+  transition: transform .15s ease, color .15s ease;
+}
+.dash-card:hover .card-arrow { color: var(--heading); transform: translateX(3px); }
+.dash-card .btn { position: relative; z-index: 1; }
 .dash-card:hover { background: color-mix(in srgb, var(--module-color, var(--accent)) 5%, var(--canvas)); }
 .dash-card-leitner { --module-color: var(--lime); }
 .dash-card-kims { --module-color: var(--tangerine); }

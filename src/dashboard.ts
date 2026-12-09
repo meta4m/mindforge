@@ -50,6 +50,23 @@ export function renderDashboard(root: HTMLElement): void {
   const goto = (tab: string) => {
     document.dispatchEvent(new CustomEvent("mf:goto", { detail: tab }));
   };
+  // A real link covers the whole card (stretched-link pattern), so the card
+  // is clickable by pointer while staying keyboard/screen-reader friendly.
+  const cardHeading = (tab: string, letter: string, title: string, caption: string) =>
+    h("div", { class: "dash-card-heading" },
+      h("span", { class: "module-mark", "aria-hidden": "true" }, letter),
+      h("div", {},
+        h("h3", {},
+          h("a", {
+            class: "card-link",
+            href: `#${tab}`,
+            onClick: (e) => {
+              e.preventDefault();
+              goto(tab);
+            },
+          }, title)),
+        h("p", { class: "module-caption" }, caption)),
+      h("span", { class: "card-arrow", "aria-hidden": "true" }, "→"));
   function dismissTour() {
     localStorage.setItem("mindforge.tour.v1", "1");
     document.querySelector(".tour")?.remove();
@@ -173,9 +190,7 @@ export function renderDashboard(root: HTMLElement): void {
       h("p", {}, "Six practices, one stronger memory.")),
     h("div", { class: "dash-grid" },
       h("section", { class: "dash-card dash-card-leitner" },
-        h("div", { class: "dash-card-heading" },
-          h("span", { class: "module-mark", "aria-hidden": "true" }, "L"),
-          h("div", {}, h("h3", {}, "Leitner"), h("p", { class: "module-caption" }, "Build recall over time"))),
+        cardHeading("leitner", "L", "Leitner", "Build recall over time"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, String(allCards.length)),
           h("span", { class: "muted" }, "total cards")),
@@ -188,9 +203,7 @@ export function renderDashboard(root: HTMLElement): void {
           onClick: () => document.dispatchEvent(new CustomEvent("mf:goto", { detail: "leitner" })),
         }, "Review now") : null),
       h("section", { class: "dash-card dash-card-kims" },
-        h("div", { class: "dash-card-heading" },
-          h("span", { class: "module-mark", "aria-hidden": "true" }, "K"),
-          h("div", {}, h("h3", {}, "Kim's Game"), h("p", { class: "module-caption" }, "Notice more, hold it longer"))),
+        cardHeading("kims", "K", "Kim's Game", "Notice more, hold it longer"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, kims.length ? String(best) + "%" : "–"),
           h("span", { class: "muted" }, "best accuracy")),
@@ -204,9 +217,7 @@ export function renderDashboard(root: HTMLElement): void {
           : h("p", { class: "muted tiny" }, "No sessions yet — give it a try!"),
         kims.length >= 2 ? sparkline(trend(kims.map((s) => s.accuracy))) : null),
       h("section", { class: "dash-card dash-card-blurt" },
-        h("div", { class: "dash-card-heading" },
-          h("span", { class: "module-mark", "aria-hidden": "true" }, "B"),
-          h("div", {}, h("h3", {}, "Blurt Pad"), h("p", { class: "module-caption" }, "Bring knowledge back unaided"))),
+        cardHeading("blurt", "B", "Blurt Pad", "Bring knowledge back unaided"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, avgCov !== null ? avgCov + "%" : "–"),
           h("span", { class: "muted" }, "avg. keyword coverage")),
@@ -220,9 +231,7 @@ export function renderDashboard(root: HTMLElement): void {
           : h("p", { class: "muted tiny" }, "No blurts yet."),
         blurts.length >= 2 ? sparkline(trend(blurts.map((s) => s.coverage))) : null),
       h("section", { class: "dash-card dash-card-palace" },
-        h("div", { class: "dash-card-heading" },
-          h("span", { class: "module-mark", "aria-hidden": "true" }, "P"),
-          h("div", {}, h("h3", {}, "Palace"), h("p", { class: "module-caption" }, "Place it, then walk it back"))),
+        cardHeading("palace", "P", "Palace", "Place it, then walk it back"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, palaceBest !== null ? String(palaceBest) + "%" : "–"),
           h("span", { class: "muted" }, "best accuracy")),
@@ -236,9 +245,7 @@ export function renderDashboard(root: HTMLElement): void {
           : h("p", { class: "muted tiny" }, "No walks yet."),
         palaces.length >= 2 ? sparkline(trend(palaces.map((s) => s.accuracy))) : null),
       h("section", { class: "dash-card dash-card-pairs" },
-        h("div", { class: "dash-card-heading" },
-          h("span", { class: "module-mark", "aria-hidden": "true" }, "A"),
-          h("div", {}, h("h3", {}, "Pairs"), h("p", { class: "module-caption" }, "Bind one thing to another"))),
+        cardHeading("pairs", "A", "Pairs", "Bind one thing to another"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, pairsBest !== null ? String(pairsBest) + "%" : "–"),
           h("span", { class: "muted" }, "best accuracy")),
@@ -252,9 +259,7 @@ export function renderDashboard(root: HTMLElement): void {
           : h("p", { class: "muted tiny" }, "No passes yet."),
         pairs.length >= 2 ? sparkline(trend(pairs.map((s) => s.accuracy))) : null),
       h("section", { class: "dash-card dash-card-nback" },
-        h("div", { class: "dash-card-heading" },
-          h("span", { class: "module-mark", "aria-hidden": "true" }, "N"),
-          h("div", {}, h("h3", {}, "N-Back"), h("p", { class: "module-caption" }, "Hold the stream in mind"))),
+        cardHeading("nback", "N", "N-Back", "Hold the stream in mind"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, nbackBest !== null ? String(nbackBest) + "%" : "–"),
           h("span", { class: "muted" }, "best accuracy")),
