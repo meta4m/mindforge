@@ -14,6 +14,7 @@ import { uid } from "../../storage/store";
 import { fuzzyMatch } from "../../lib/fuzzy";
 import { researchBlock } from "../../guide";
 import { feedbackTone } from "../../sound";
+import { moduleArt } from "../../art";
 
 const TIERS: Array<{ id: KimTier; label: string }> = [
   { id: "novice", label: "Novice" },
@@ -58,7 +59,7 @@ export function mountKims(
     }
   });
   root.append(
-    h("h2", {}, "Kim's Game"),
+    h("h2", {}, h("span", { class: "title-art", "aria-hidden": "true" }, moduleArt("kims")), "Kim's Game"),
     h("p", { class: "muted" }, "Memorize the tray, then recall as many objects as you can."),
     h("details", { class: "guide" },
       h("summary", {}, "How it works"),

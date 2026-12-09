@@ -4,6 +4,7 @@ import { dueCards, boxCounts } from "./modules/leitner/engine";
 import { sparkline } from "./charts";
 import { currentStreak, dayKey, practiceDays, practicedToday, trend } from "./progress";
 import { buildQueue } from "./review";
+import { moduleArt } from "./art";
 
 /**
  * Renders the dashboard into `root`. Re-render on every tab activation
@@ -52,9 +53,9 @@ export function renderDashboard(root: HTMLElement): void {
   };
   // A real link covers the whole card (stretched-link pattern), so the card
   // is clickable by pointer while staying keyboard/screen-reader friendly.
-  const cardHeading = (tab: string, letter: string, title: string, caption: string) =>
+  const cardHeading = (tab: string, title: string, caption: string) =>
     h("div", { class: "dash-card-heading" },
-      h("span", { class: "module-mark", "aria-hidden": "true" }, letter),
+      h("span", { class: "module-mark", "aria-hidden": "true" }, moduleArt(tab)),
       h("div", {},
         h("h3", {},
           h("a", {
@@ -190,7 +191,7 @@ export function renderDashboard(root: HTMLElement): void {
       h("p", {}, "Six practices, one stronger memory.")),
     h("div", { class: "dash-grid" },
       h("section", { class: "dash-card dash-card-leitner" },
-        cardHeading("leitner", "L", "Leitner", "Build recall over time"),
+        cardHeading("leitner", "Leitner", "Build recall over time"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, String(allCards.length)),
           h("span", { class: "muted" }, "total cards")),
@@ -203,7 +204,7 @@ export function renderDashboard(root: HTMLElement): void {
           onClick: () => document.dispatchEvent(new CustomEvent("mf:goto", { detail: "leitner" })),
         }, "Review now") : null),
       h("section", { class: "dash-card dash-card-kims" },
-        cardHeading("kims", "K", "Kim's Game", "Notice more, hold it longer"),
+        cardHeading("kims", "Kim's Game", "Notice more, hold it longer"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, kims.length ? String(best) + "%" : "–"),
           h("span", { class: "muted" }, "best accuracy")),
@@ -217,7 +218,7 @@ export function renderDashboard(root: HTMLElement): void {
           : h("p", { class: "muted tiny" }, "No sessions yet — give it a try!"),
         kims.length >= 2 ? sparkline(trend(kims.map((s) => s.accuracy))) : null),
       h("section", { class: "dash-card dash-card-blurt" },
-        cardHeading("blurt", "B", "Blurt Pad", "Bring knowledge back unaided"),
+        cardHeading("blurt", "Blurt Pad", "Bring knowledge back unaided"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, avgCov !== null ? avgCov + "%" : "–"),
           h("span", { class: "muted" }, "avg. keyword coverage")),
@@ -231,7 +232,7 @@ export function renderDashboard(root: HTMLElement): void {
           : h("p", { class: "muted tiny" }, "No blurts yet."),
         blurts.length >= 2 ? sparkline(trend(blurts.map((s) => s.coverage))) : null),
       h("section", { class: "dash-card dash-card-palace" },
-        cardHeading("palace", "P", "Palace", "Place it, then walk it back"),
+        cardHeading("palace", "Palace", "Place it, then walk it back"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, palaceBest !== null ? String(palaceBest) + "%" : "–"),
           h("span", { class: "muted" }, "best accuracy")),
@@ -245,7 +246,7 @@ export function renderDashboard(root: HTMLElement): void {
           : h("p", { class: "muted tiny" }, "No walks yet."),
         palaces.length >= 2 ? sparkline(trend(palaces.map((s) => s.accuracy))) : null),
       h("section", { class: "dash-card dash-card-pairs" },
-        cardHeading("pairs", "A", "Pairs", "Bind one thing to another"),
+        cardHeading("pairs", "Pairs", "Bind one thing to another"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, pairsBest !== null ? String(pairsBest) + "%" : "–"),
           h("span", { class: "muted" }, "best accuracy")),
@@ -259,7 +260,7 @@ export function renderDashboard(root: HTMLElement): void {
           : h("p", { class: "muted tiny" }, "No passes yet."),
         pairs.length >= 2 ? sparkline(trend(pairs.map((s) => s.accuracy))) : null),
       h("section", { class: "dash-card dash-card-nback" },
-        cardHeading("nback", "N", "N-Back", "Hold the stream in mind"),
+        cardHeading("nback", "N-Back", "Hold the stream in mind"),
         h("div", { class: "stat-line" },
           h("span", { class: "big-stat" }, nbackBest !== null ? String(nbackBest) + "%" : "–"),
           h("span", { class: "muted" }, "best accuracy")),

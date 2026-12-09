@@ -4,6 +4,7 @@ import { PALACES, PALACE_WORDS, type Palace } from "../../data/palace";
 import { fuzzyMatch } from "../../lib/fuzzy";
 import { researchBlock } from "../../guide";
 import { feedbackTone } from "../../sound";
+import { moduleArt } from "../../art";
 import type { CustomPalace, PalaceSession } from "../../types";
 import {
   buildRound,
@@ -46,7 +47,7 @@ export function mountPalace(
   });
 
   root.append(
-    h("h2", {}, "Memory Palace"),
+    h("h2", {}, h("span", { class: "title-art", "aria-hidden": "true" }, moduleArt("palace")), "Memory Palace"),
     h("p", { class: "muted" },
       "Place items along a familiar route, then walk it back from memory."),
     h("details", { class: "guide" },

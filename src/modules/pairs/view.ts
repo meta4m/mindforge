@@ -3,6 +3,7 @@ import { uid } from "../../storage/store";
 import { PAIR_SETS, type PairSet } from "../../data/pairs";
 import { researchBlock } from "../../guide";
 import { feedbackTone } from "../../sound";
+import { moduleArt } from "../../art";
 import type { PairSession } from "../../types";
 import {
   buildPairRound,
@@ -47,7 +48,7 @@ export function mountPairs(
   });
 
   root.append(
-    h("h2", {}, "Pairs"),
+    h("h2", {}, h("span", { class: "title-art", "aria-hidden": "true" }, moduleArt("pairs")), "Pairs"),
     h("p", { class: "muted" },
       "Study short pairs, then recall the second half of each from the first."),
     h("details", { class: "guide" },

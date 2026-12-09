@@ -231,16 +231,12 @@ button { color: inherit; }
 #view-pairs { --module-color: var(--coral); }
 #view-nback { --module-color: var(--teal); }
 #view-settings { --module-color: var(--dim); }
-.view > h2::before {
-  display: inline-block;
-  width: .48em;
-  height: .48em;
-  margin-right: .38em;
-  border-radius: 3px;
-  background: var(--module-color, var(--accent));
-  content: "";
-  vertical-align: .06em;
-}
+.module-art { width: 20px; height: 20px; }
+.art-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.art-fill { fill: var(--module-color, var(--accent)); stroke: none; }
+.title-art { display: inline-flex; margin-right: 10px; vertical-align: -3px; }
+.title-art .module-art { width: 24px; height: 24px; }
+.module-mark .module-art { width: 20px; height: 20px; }
 h1, h2, h3, p { overflow-wrap: anywhere; }
 h1, h2, h3 {
   color: var(--heading);

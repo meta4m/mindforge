@@ -2,6 +2,7 @@ import { h, swap } from "../../dom";
 import { uid } from "../../storage/store";
 import { researchBlock } from "../../guide";
 import { feedbackTone } from "../../sound";
+import { moduleArt } from "../../art";
 import type { NBackSession } from "../../types";
 import {
   buildSequence,
@@ -34,7 +35,7 @@ export function mountNBack(
   const phaseEl = h("div", { class: "nback-phase" });
 
   root.append(
-    h("h2", {}, "N-Back"),
+    h("h2", {}, h("span", { class: "title-art", "aria-hidden": "true" }, moduleArt("nback")), "N-Back"),
     h("p", { class: "muted" },
       "Hold a stream of letters in mind and spot repeats from n steps back."),
     h("details", { class: "guide" },

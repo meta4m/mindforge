@@ -228,7 +228,14 @@ function main() {
       }, t.icon, t.label)));
 
   const shell = h("div", { class: "app-shell" },
-    h("a", { class: "skip-link", href: "#main-content" }, "Skip to content"),
+    h("a", {
+      class: "skip-link",
+      href: "#main-content",
+      onClick: (event: Event) => {
+        event.preventDefault();
+        document.getElementById("main-content")?.focus();
+      },
+    }, "Skip to content"),
     h("aside", { class: "side-rail", "aria-label": "Practice navigation" },
       h("a", {
         class: "brand",
@@ -270,7 +277,10 @@ function main() {
 
   app.append(shell);
 
+  let activeTab: Tab = "dashboard";
+
   function show(tab: Tab) {
+    activeTab = tab;
     for (const [id, el] of Object.entries(views)) {
       const active = id === tab;
       el.classList.toggle("active", active);
@@ -282,11 +292,18 @@ function main() {
       if (isActive) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     }
+    // Keep the URL in sync so a refresh (or a shared link) stays on this page.
+    if (location.hash.slice(1) !== tab) location.hash = tab;
     // Re-render lightweight views on activation so stats stay fresh.
     if (tab === "dashboard") renderDashboard(views.dashboard);
     if (tab === "review") renderReviewView(views.review);
     if (tab === "settings") renderSettings(views.settings);
   }
+
+  window.addEventListener("hashchange", () => {
+    const tab = location.hash.slice(1) as Tab;
+    if (tab !== activeTab && tab in views) show(tab);
+  });
 
   document.addEventListener("mf:goto", (e) => {
     const tab = (e as CustomEvent).detail as Tab;
@@ -312,7 +329,9 @@ function main() {
     nav.querySelector<HTMLElement>(`[data-tab="${tab}"]`)?.focus();
   });
 
-  show("dashboard");
+  // Restore the page from the URL (e.g. after a mobile pull-to-refresh).
+  const initial = location.hash.slice(1) as Tab;
+  show(initial in views ? initial : "dashboard");
 }
 
 // Offline support + installability; the worker is generated at build time.

@@ -5,6 +5,7 @@ import { researchBlock } from "../../guide";
 import { parseCardLines } from "../../lib/csv";
 import { isTypingTarget } from "../../keys";
 import { feedbackTone } from "../../sound";
+import { moduleArt } from "../../art";
 import {
   BOXES,
   boxCounts,
@@ -42,7 +43,7 @@ export function mountLeitner(
     renderMain();
   });
   root.append(
-    h("h2", {}, "Leitner Flashcards"),
+    h("h2", {}, h("span", { class: "title-art", "aria-hidden": "true" }, moduleArt("leitner")), "Leitner Flashcards"),
     h("p", { class: "muted" },
       "Five boxes, growing intervals. Correct advances a box; a miss sends the card back to Box 1."),
     h("details", { class: "guide" },

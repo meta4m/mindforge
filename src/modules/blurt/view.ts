@@ -7,6 +7,7 @@ import { diffTexts, sideBySide, type DiffCell } from "../../lib/diff";
 import { llmConfigured, llmGapAnalysis } from "../../lib/llm";
 import { researchBlock } from "../../guide";
 import { feedbackTone } from "../../sound";
+import { moduleArt } from "../../art";
 
 /**
  * Mounts the Blurt Pad module.
@@ -42,7 +43,7 @@ export function mountBlurt(
     renderSetup();
   });
   root.append(
-    h("h2", {}, "Blurt Pad"),
+    h("h2", {}, h("span", { class: "title-art", "aria-hidden": "true" }, moduleArt("blurt")), "Blurt Pad"),
     h("p", { class: "muted" },
       "Read a short source, close your eyes to it, then blurt everything you remember. The gap analysis shows what slipped away."),
     h("details", { class: "guide" },
