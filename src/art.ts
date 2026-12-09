@@ -28,9 +28,10 @@ const ART: Record<string, ArtPath[]> = {
   ],
   // A speech bubble with the text you manage to bring back.
   blurt: [
-    { d: "M4 4h13a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3v-3H4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" },
-    { d: "M6 8h7" },
-    { d: "M6 11h5" },
+    { d: "M6 5h12a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H10l-3 3v-3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" },
+    { d: "M8 9h8" },
+    { d: "M8 12h5" },
+    { d: "M16 11.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z", fill: true },
   ],
   // A classical route of rooms with a door at the end.
   palace: [
