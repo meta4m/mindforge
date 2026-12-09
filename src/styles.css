@@ -526,7 +526,8 @@ button.chip { cursor: pointer; }
 .dash-card-palace { --module-color: var(--violet); }
 .dash-card-pairs { --module-color: var(--coral); }
 .dash-card-nback { --module-color: var(--teal); }
-.dash-card-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 22px; }
+.dash-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 11px; margin-bottom: 22px; }
+.dash-card-heading h3 { display: flex; align-items: center; gap: 11px; margin: 0; }
 .module-mark {
   display: grid;
   width: 34px;
@@ -543,7 +544,7 @@ button.chip { cursor: pointer; }
 }
 .dash-card:hover .module-mark { transform: rotate(-6deg); }
 .dash-card h3 { margin: 0; font: 500 22px/1.05 var(--font-display); }
-.module-caption { margin: 4px 0 0; color: var(--dim); font-size: 11px; line-height: 1.35; }
+.module-caption { order: 3; flex-basis: 100%; margin: 2px 0 0; color: var(--dim); font-size: 11px; line-height: 1.35; }
 .stat-line { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
 .stat-line .big-stat { font-size: 30px; }
 .stat-line .muted { font-size: 12px; }

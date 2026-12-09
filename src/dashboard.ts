@@ -55,18 +55,17 @@ export function renderDashboard(root: HTMLElement): void {
   // is clickable by pointer while staying keyboard/screen-reader friendly.
   const cardHeading = (tab: string, title: string, caption: string) =>
     h("div", { class: "dash-card-heading" },
-      h("span", { class: "module-mark", "aria-hidden": "true" }, moduleArt(tab)),
-      h("div", {},
-        h("h3", {},
-          h("a", {
-            class: "card-link",
-            href: `#${tab}`,
-            onClick: (e) => {
-              e.preventDefault();
-              goto(tab);
-            },
-          }, title)),
-        h("p", { class: "module-caption" }, caption)),
+      h("h3", {},
+        h("span", { class: "module-mark", "aria-hidden": "true" }, moduleArt(tab)),
+        h("a", {
+          class: "card-link",
+          href: `#${tab}`,
+          onClick: (e) => {
+            e.preventDefault();
+            goto(tab);
+          },
+        }, title)),
+      h("p", { class: "module-caption" }, caption),
       h("span", { class: "card-arrow", "aria-hidden": "true" }, "→"));
   function dismissTour() {
     localStorage.setItem("mindforge.tour.v1", "1");
