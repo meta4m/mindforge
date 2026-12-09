@@ -66,6 +66,9 @@ export function renderSettings(root: HTMLElement): void {
       h("p", { class: "muted" },
         "Any OpenAI-compatible /chat/completions endpoint. Left empty, the Blurt Pad " +
         "falls back to fully local keyword analysis — no key required, nothing leaves the browser."),
+      h("p", { class: "muted tiny" },
+        "Gemini example: base URL https://generativelanguage.googleapis.com/v1beta/openai · " +
+        "model gemini-3.5-flash-lite (use a model your key exposes)."),
       h("label", { class: "field-label" }, "Base URL"),
       baseUrl,
       h("label", { class: "field-label" }, "API key (stored locally)"),

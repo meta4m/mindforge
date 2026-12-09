@@ -131,6 +131,10 @@ After a blurt, press **AI gap analysis** on the results screen. The app sends th
 source text and your blurt directly from the browser to
 `<baseUrl>/chat/completions` and shows the reply.
 
+Example (Gemini): base URL `https://generativelanguage.googleapis.com/v1beta/openai`
+and model `gemini-3.5-flash-lite` (use a model your key exposes; older models may be
+retired for new users).
+
 Practical notes:
 - The provider must allow browser (CORS) requests, since there is no backend proxy.
 - The key never leaves your device except in requests to that provider; it is not in
@@ -194,5 +198,4 @@ for any scoring or scheduling change.
 
 ## License
 
-No license has been declared yet. Until one is added, the default is all rights
-reserved by the author; if you intend to reuse the code, open an issue to ask.
+[MIT](./LICENSE) © 2026 meta4m.
